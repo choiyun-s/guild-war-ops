@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚔️ 거점전 관리 본부</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep:    #0b0d12;
+            --bg-card:    #161b2e;
+            --bg-glass:   rgba(22, 27, 46, 0.72);
+            --border-glow:#2a3050;
+            --border-lite:#1e2540;
+            --purple-main:#9b59b6;
+            --purple-sub: rgba(155,89,182,0.12);
+            --red-main:   #e74c3c;
+            --red-glow:   rgba(231,76,60,0.35);
+            --red-sub:    rgba(231,76,60,0.10);
+            --yellow-main:#f39c12;
+            --yellow-glow:rgba(243,156,18,0.35);
+            --yellow-sub: rgba(243,156,18,0.10);
+            --green-main: #27ae60;
+            --green-glow: rgba(39,174,96,0.35);
+            --green-sub:  rgba(39,174,96,0.10);
+            --accent:     #5865f2;
+            --accent-hover:#6e7cff;
+            --accent-glow:rgba(88,101,242,0.4);
+            --gold:       #ffd700;
+            --text-main:  #e8eaf6;
+            --text-sub:   #8892b0;
+            --text-muted: #4a5378;
+            --radius-sm:  6px;
+            --radius-md:  10px;
+            --radius-lg:  16px;
+            --tr: all 0.2s cubic-bezier(.4,0,.2,1);
+            --sidebar-width: 260px;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Noto Sans KR','Malgun Gothic',sans-serif;
+            background-color: var(--bg-deep);
+            background-image:
+                radial-gradient(ellipse 80% 40% at 50% 0%, rgba(88,101,242,0.08) 0%, transparent 60%),
+                repeating-linear-gradient(0deg, transparent, transparent 80px, rgba(255,255,255,0.01) 80px, rgba(255,255,255,0.01) 81px),
+                repeating-linear-gradient(90deg, transparent, transparent 80px, rgba(255,255,255,0.01) 80px, rgba(255,255,255,0.01) 81px);
+            min-height: 100vh;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* TOP NAV */
+        .top-nav {
+            position: sticky; top: 0; z-index: 200;
+            background: rgba(11,13,18,0.9);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-glow);
+            padding: 0 24px; height: 60px;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            flex-shrink: 0;
+        }
+        .nav-brand { display: flex; align-items: center; gap: 12px; }
+        .nav-brand-icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, var(--accent), #9b59b6);
+            border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center;
+            font-size: 16px; box-shadow: 0 0 16px var(--accent-glow); flex-shrink: 0;
+        }
+        .nav-brand-text { font-family: 'Rajdhani',sans-serif; font-size: 18px; font-weight: 700; letter-spacing: 1px; color: var(--text-main); white-space: nowrap; }
+        .nav-brand-text span { color: var(--accent); }
+        .nav-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-sub); }
+        .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green-main); box-shadow: 0 0 6px var(--green-glow); animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+        .btn-admin-auth {
+            display: flex; align-items: center; gap: 8px;
+            background: rgba(88,101,242,0.15); color: var(--text-main);
+            border: 1px solid rgba(88,101,242,0.4); padding: 8px 16px;
+            border-radius: var(--radius-sm); font-weight: 700; font-size: 13px; cursor: pointer;
+            transition: var(--tr); white-space: nowrap;
+        }
+        .btn-admin-auth:hover { background: rgba(88,101,242,0.3); border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+        .btn-admin-auth.logged-in { background: rgba(231,76,60,0.15); border-color: rgba(231,76,60,0.5); color: #ff6b6b; }
+        .btn-admin-auth.logged-in:hover { background: rgba(231,76,60,0.25); box-shadow: 0 0 12px var(--red-glow); }
+
+        /* BODY LAYOUT CONTAINER */
+        .app-container {
+            display: flex;
+            flex: 1;
+            width: 100%;
+            position: relative;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: #111420;
+            border-right: 1px solid var(--border-glow);
+            display: flex;
+            flex-direction: column;
+            padding: 24px 0;
+            flex-shrink: 0;
+        }
+        .sidebar-section-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            padding: 0 20px;
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .sidebar-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 0 12px;
+        }
+        .sidebar-item button {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text-sub);
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: left;
+            transition: var(--tr);
+        }
+        .sidebar-item button i {
+            font-size: 16px;
+            width: 20px;
+            text-align: center;
+        }
+        .sidebar-item button:hover {
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-main);
+        }
+        .sidebar-item.active button {
+            background: rgba(88, 101, 242, 0.15);
+            color: white;
+            font-weight: 700;
+            box-shadow: inset 3px 0 0 var(--accent);
+        }
+
+        /* MAIN CONTENT AREA */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 24px 30px 48px;
+        }
+
+        /* DRAG & DROP VISUAL STATES */
+        .cell.drag-over {
+            background: rgba(88, 101, 242, 0.25) !important;
+            box-shadow: inset 0 0 0 2px var(--accent) !important;
+        }
+        .dual-input {
+            cursor: grab;
+        }
+        .dual-input:active {
+            cursor: grabbing;
+        }
+        .cell input[readonly] {
+            cursor: default;
+        }
+
+        /* TITLE */
+        .page-title-section { text-align: center; margin-bottom: 28px; padding: 10px 20px 24px; position: relative; }
+        .page-title-section::before {
+            content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+            width: 120px; height: 1px; background: linear-gradient(90deg,transparent,var(--accent),transparent);
+        }
+        .page-title {
+            font-family: 'Rajdhani',sans-serif; font-size: clamp(24px,4vw,34px); font-weight: 700;
+            letter-spacing: 3px; text-transform: uppercase;
+            background: linear-gradient(135deg,#e8eaf6 0%,var(--accent) 50%,#9b59b6 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 6px;
+        }
+        .page-subtitle { font-size: 13px; color: var(--text-muted); letter-spacing: 1px; }
+
+        /* DASHBOARD */
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 12px; margin-bottom: 20px; }
+        .stat-card {
+            background: var(--bg-glass); backdrop-filter: blur(12px);
+            border: 1px solid var(--border-lite); border-radius: var(--radius-md);
+            padding: 16px; display: flex; flex-direction: column; gap: 6px;
+            transition: var(--tr); position: relative; overflow: hidden;
+        }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--stat-color,var(--accent)); opacity: 0.7; }
+        .stat-card:hover { border-color: var(--stat-color,var(--accent)); box-shadow: 0 0 20px rgba(88,101,242,0.15),0 4px 20px rgba(0,0,0,0.3); transform: translateY(-2px); }
+        .stat-icon { font-size: 18px; color: var(--stat-color,var(--accent)); margin-bottom: 2px; }
+        .stat-label { font-size: 11px; color: var(--text-muted); letter-spacing: 0.5px; text-transform: uppercase; }
+        .stat-value { font-family: 'Rajdhani',sans-serif; font-size: 26px; font-weight: 700; color: var(--text-main); line-height: 1; }
+        .stat-value small { font-size: 13px; color: var(--text-sub); font-weight: 500; }
+        .stat-bar-wrap { height: 4px; background: rgba(255,255,255,0.05); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+        .stat-bar-fill { height: 100%; border-radius: 2px; background: var(--stat-color,var(--accent)); transition: width 0.8s cubic-bezier(.4,0,.2,1); box-shadow: 0 0 6px var(--stat-color,var(--accent)); }
+
+        /* CONTROLS */
+        .controls-container {
+            background: var(--bg-glass); backdrop-filter: blur(12px);
+            border: 1px solid var(--border-lite); border-radius: var(--radius-md);
+            padding: 14px 20px; margin-bottom: 16px;
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        }
+        .controls-divider { width: 1px; height: 28px; background: var(--border-glow); flex-shrink: 0; }
+        .size-tabs { display: flex; gap: 4px; background: rgba(0,0,0,0.3); padding: 3px; border-radius: var(--radius-sm); }
+        .size-tabs button {
+            background: transparent; color: var(--text-sub); border: none; padding: 7px 16px;
+            border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 13px;
+            font-family: 'Rajdhani',sans-serif; letter-spacing: 1px; transition: var(--tr);
+        }
+        .size-tabs button:hover { color: var(--text-main); background: rgba(255,255,255,0.06); }
+        .size-tabs button.active { background: var(--accent); color: white; box-shadow: 0 0 12px var(--accent-glow); }
+        .date-container { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-sub); }
+        .date-container i { color: var(--accent); font-size: 14px; }
+        .date-picker {
+            background: rgba(0,0,0,0.3); border: 1px solid var(--border-glow); border-radius: var(--radius-sm);
+            padding: 7px 12px; font-size: 13px; color: var(--text-main); font-weight: 700;
+            outline: none; cursor: pointer; transition: var(--tr); color-scheme: dark;
+        }
+        .date-picker:hover,.date-picker:focus { border-color: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+        .action-buttons { display: none; gap: 6px; flex-wrap: wrap; }
+        .btn-action {
+            display: flex; align-items: center; gap: 6px; border: 1px solid transparent;
+            padding: 7px 13px; border-radius: var(--radius-sm); cursor: pointer;
+            font-weight: 700; font-size: 12px; color: white; transition: var(--tr); white-space: nowrap;
+        }
+        .btn-screenshot { background: rgba(231,76,60,0.2); border-color: rgba(231,76,60,0.5); color: #ff8a80; }
+        .btn-screenshot:hover { background: rgba(231,76,60,0.35); box-shadow: 0 0 10px var(--red-glow); color: white; }
+        .btn-memo  { background: rgba(116,143,252,0.2); border-color: rgba(116,143,252,0.5); color: #a5b4fc; }
+        .btn-memo:hover  { background: rgba(116,143,252,0.35); color: white; }
+        .btn-alliance { background: rgba(243,156,18,0.2); border-color: rgba(243,156,18,0.5); color: #fcd34d; }
+        .btn-alliance:hover { background: rgba(243,156,18,0.35); box-shadow: 0 0 10px var(--yellow-glow); color: white; }
+        .btn-config { background: rgba(28,126,214,0.2); border-color: rgba(28,126,214,0.5); color: #60a5fa; }
+        .btn-config:hover { background: rgba(28,126,214,0.35); color: white; }
+        .btn-reset  { background: rgba(134,142,150,0.2); border-color: rgba(134,142,150,0.4); color: #94a3b8; }
+        .btn-reset:hover  { background: rgba(134,142,150,0.35); box-shadow: 0 0 8px rgba(231,76,60,0.3); color: #ff8080; }
+
+        /* ALLIANCE */
+        .alliance-status-bar {
+            background: var(--bg-glass); backdrop-filter: blur(12px);
+            border: 1px solid rgba(88,101,242,0.25); border-left: 3px solid var(--accent);
+            padding: 10px 16px; border-radius: var(--radius-md); margin-bottom: 16px;
+            display: none; align-items: center; gap: 10px; flex-wrap: wrap;
+        }
+        .alliance-label { font-size: 12px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.5px; text-transform: uppercase; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .alliance-label i { color: var(--accent); }
+        .alliance-tag { background: rgba(88,101,242,0.15); color: #a5b4fc; border: 1px solid rgba(88,101,242,0.35); padding: 5px 12px; border-radius: 20px; font-weight: 700; font-size: 12px; cursor: pointer; transition: var(--tr); display: flex; align-items: center; gap: 6px; }
+        .alliance-tag:hover { background: rgba(88,101,242,0.3); border-color: var(--accent); color: white; box-shadow: 0 0 10px var(--accent-glow); }
+        .alliance-count-badge { background: var(--accent); color: white; padding: 1px 7px; border-radius: 10px; font-size: 11px; }
+
+        /* GRID */
+        .grid-wrapper { background: var(--bg-glass); backdrop-filter: blur(12px); border: 1px solid var(--border-lite); border-radius: var(--radius-lg); overflow: hidden; overflow-x: auto; }
+        .grid-container { display: grid; grid-template-columns: 48px repeat(6,minmax(150px,1fr)); min-width: 1000px; }
+        .cell { border-right: 1px solid var(--border-lite); border-bottom: 1px solid var(--border-lite); padding: 5px 3px; min-height: 34px; display: flex; align-items: center; justify-content: center; font-size: 13px; transition: background 0.15s; }
+        .cell.duplicate-warning { background-color: rgba(231,76,60,0.15) !important; box-shadow: inset 0 0 0 2px rgba(231,76,60,0.6); }
+        .cell.duplicate-warning input { color: #ff8080 !important; }
+        .cell-disabled { background: rgba(0,0,0,0.25) !important; }
+        .idx-cell { background: rgba(0,0,0,0.3); font-weight: 700; font-size: 11px; color: var(--text-muted); font-family: 'Rajdhani',sans-serif; }
+        .header-main { font-family: 'Rajdhani',sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 1px; text-align: center; color: white; padding: 10px 4px; text-shadow: 0 0 10px currentColor; }
+        .bg-purple { background: linear-gradient(180deg,rgba(155,89,182,0.5),rgba(155,89,182,0.3)); border-bottom: 2px solid var(--purple-main) !important; }
+        .bg-red    { background: linear-gradient(180deg,rgba(231,76,60,0.45),rgba(231,76,60,0.25)); border-bottom: 2px solid var(--red-main) !important; }
+        .bg-yellow { background: linear-gradient(180deg,rgba(243,156,18,0.45),rgba(243,156,18,0.25)); border-bottom: 2px solid var(--yellow-main) !important; color: var(--gold); }
+        .bg-green  { background: linear-gradient(180deg,rgba(39,174,96,0.45),rgba(39,174,96,0.25)); border-bottom: 2px solid var(--green-main) !important; }
+        .header-sub { font-size: 11px; font-weight: 700; color: var(--text-sub); padding: 5px 4px; letter-spacing: 0.5px; }
+        .sub-purple { background: var(--purple-sub); color: #ce9fe8; }
+        .sub-red    { background: var(--red-sub); color: #f08080; }
+        .sub-yellow { background: var(--yellow-sub); color: #f5c96a; }
+        .sub-green  { background: var(--green-sub); color: #6ecf93; }
+        .cell input { width: 100%; border: none; background: transparent; text-align: center; font-size: 13px; padding: 4px 2px; color: var(--text-main); box-sizing: border-box; font-family: 'Noto Sans KR',sans-serif; }
+        .cell input::placeholder { color: var(--text-muted); font-size: 11px; }
+        .cell input:focus { outline: none; background: rgba(88,101,242,0.12); border-radius: 3px; }
+        .dual-input { display: flex; width: 100%; gap: 2px; align-items: center; }
+        .dual-input input:first-child { flex: 5.5; }
+        .dual-input input:last-child { flex: 4.5; color: var(--text-muted); font-size: 11px; border-left: 1px solid var(--border-lite); }
+        .cell:not(.header-main):not(.header-sub):not(.idx-cell):hover { background: rgba(88,101,242,0.05); }
+
+        /* MODALS */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px; }
+        .modal-content { background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: var(--radius-lg); padding: 24px; width: 400px; max-width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.6),0 0 40px rgba(88,101,242,0.1); animation: modalIn 0.2s cubic-bezier(.4,0,.2,1); }
+        @keyframes modalIn { from{opacity:0;transform:translateY(-16px) scale(0.97)} to{opacity:1;transform:translateY(0) scale(1)} }
+        .modal-header { font-family: 'Rajdhani',sans-serif; font-size: 18px; font-weight: 700; letter-spacing: 1px; margin-bottom: 18px; color: var(--text-main); display: flex; align-items: center; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--border-lite); }
+        .modal-header i { color: var(--accent); }
+        .config-section-title { font-size: 12px; font-weight: 700; color: var(--accent); margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--border-lite); letter-spacing: 0.5px; text-transform: uppercase; }
+        .config-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; padding: 4px 8px; border-radius: var(--radius-sm); transition: background 0.15s; }
+        .config-row:hover { background: rgba(255,255,255,0.03); }
+        .config-row label { font-size: 13px; color: var(--text-sub); }
+        .config-row input { width: 70px; padding: 5px 8px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-glow); border-radius: var(--radius-sm); text-align: center; font-size: 13px; color: var(--text-main); outline: none; transition: var(--tr); }
+        .config-row input:focus { border-color: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
+        .modal-scroll-area { max-height: 320px; overflow-y: auto; margin-bottom: 12px; padding-right: 4px; }
+        .modal-scroll-area::-webkit-scrollbar { width: 4px; }
+        .modal-scroll-area::-webkit-scrollbar-thumb { background: var(--border-glow); border-radius: 2px; }
+        .list-item-row { display: flex; gap: 8px; margin-bottom: 8px; }
+        .list-item-row input { flex: 1; padding: 7px 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-glow); border-radius: var(--radius-sm); font-size: 13px; color: var(--text-main); outline: none; transition: var(--tr); font-family: 'Noto Sans KR',sans-serif; }
+        .list-item-row input:focus { border-color: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
+        .btn-modal-action { padding: 8px 14px; border: none; border-radius: var(--radius-sm); cursor: pointer; font-weight: 700; font-size: 13px; transition: var(--tr); display: inline-flex; align-items: center; gap: 5px; }
+        .btn-add-row { background: rgba(39,174,96,0.2); color: #6ecf93; border: 1px solid rgba(39,174,96,0.4); width: 100%; justify-content: center; margin-top: 4px; margin-bottom: 14px; }
+        .btn-add-row:hover { background: rgba(39,174,96,0.35); }
+        .btn-del-row { background: rgba(231,76,60,0.2); color: #ff8080; border: 1px solid rgba(231,76,60,0.4); padding: 7px 10px; }
+        .btn-del-row:hover { background: rgba(231,76,60,0.35); }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--border-lite); padding-top: 14px; margin-top: 12px; }
+        .bulk-textarea { width: 100%; height: 120px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-glow); border-radius: var(--radius-sm); padding: 10px; font-size: 13px; color: var(--text-main); resize: none; outline: none; font-family: 'Noto Sans KR',sans-serif; transition: var(--tr); }
+        .bulk-textarea:focus { border-color: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
+        .bulk-textarea::placeholder { color: var(--text-muted); }
+        #bulk-input-area { display: none; margin-bottom: 14px; background: rgba(0,0,0,0.2); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-lite); }
+        .resizable-memo-content { background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: var(--radius-lg); padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); box-sizing: border-box; display: flex; flex-direction: column; width: 600px; height: 540px; min-width: 460px; min-height: 420px; max-width: 95vw; max-height: 90vh; resize: both; overflow: hidden; animation: modalIn 0.2s cubic-bezier(.4,0,.2,1); }
+        .editor-toolbar { display: flex; background: rgba(0,0,0,0.3); padding: 6px 8px; border: 1px solid var(--border-glow); border-bottom: none; border-radius: var(--radius-sm) var(--radius-sm) 0 0; gap: 4px; align-items: center; flex-wrap: wrap; flex-shrink: 0; }
+        .editor-toolbar button,.editor-toolbar select { padding: 4px 8px; font-size: 12px; font-weight: 700; cursor: pointer; background: rgba(255,255,255,0.07); border: 1px solid var(--border-glow); border-radius: 4px; color: var(--text-sub); transition: var(--tr); font-family: 'Noto Sans KR',sans-serif; }
+        .editor-toolbar button:hover,.editor-toolbar select:hover { background: rgba(88,101,242,0.2); color: var(--text-main); border-color: var(--accent); }
+        .editor-container { flex: 1; overflow-y: auto; border: 1px solid var(--border-glow); border-radius: 0 0 var(--radius-sm) var(--radius-sm); padding: 14px; outline: none; background: rgba(0,0,0,0.2); font-size: 14px; line-height: 1.6; color: var(--text-main); box-sizing: border-box; }
+        .editor-container table { border-collapse: collapse; margin: 8px 0; width: 100%; }
+        .editor-container th,.editor-container td { border: 1px solid var(--border-glow); padding: 6px 10px; min-width: 50px; }
+        .memo-notice { font-size: 11px; color: var(--text-muted); margin: 8px 0 0; flex-shrink: 0; }
+        .memo-footer { display: flex; justify-content: flex-end; gap: 6px; border-top: 1px solid var(--border-lite); padding-top: 12px; margin-top: 10px; flex-shrink: 0; }
+        
+        .btn-primary { background: var(--accent); color: white; border: none; padding: 8px 18px; border-radius: var(--radius-sm); font-weight: 700; font-size: 13px; cursor: pointer; transition: var(--tr); display: inline-flex; align-items: center; gap: 6px; }
+        .btn-primary:hover { background: var(--accent-hover); box-shadow: 0 0 14px var(--accent-glow); }
+        .btn-secondary { background: rgba(255,255,255,0.07); color: var(--text-sub); border: 1px solid var(--border-glow); padding: 8px 18px; border-radius: var(--radius-sm); font-weight: 700; font-size: 13px; cursor: pointer; transition: var(--tr); display: inline-flex; align-items: center; gap: 6px; }
+        .btn-secondary:hover { background: rgba(255,255,255,0.12); color: var(--text-main); }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        ::-webkit-scrollbar-thumb { background: var(--border-glow); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+        
+        .fade-up { opacity: 0; transform: translateY(14px); animation: fadeUp 0.5s cubic-bezier(.4,0,.2,1) forwards; }
+        @keyframes fadeUp { to { opacity:1; transform:translateY(0); } }
+        .delay-1 { animation-delay: 0.05s; }
+        .delay-2 { animation-delay: 0.1s; }
+        .delay-3 { animation-delay: 0.15s; }
+        .delay-4 { animation-delay: 0.2s; }
+        
+        @media (max-width:1024px) {
+            .app-container { flex-direction: column; }
+            .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border-glow); padding: 12px 0; }
+            .sidebar-menu { flex-direction: row; overflow-x: auto; padding: 0 16px; }
+            .sidebar-section-title { display: none; }
+        }
+        @media (max-width:768px) { .main-content{padding:16px 12px 40px} .top-nav{padding:0 16px} .nav-brand-text{display:none} .controls-divider{display:none} .dashboard-grid{grid-template-columns:repeat(2,1fr)} .resizable-memo-content{width:96vw;min-width:unset;resize:vertical} .modal-content{width:96vw !important} }
+        @media (max-width:480px) { .dashboard-grid{grid-template-columns:repeat(2,1fr);gap:8px} .stat-value{font-size:22px} }
+        @media (prefers-reduced-motion:reduce) { *,*::before,*::after{animation-duration:0.01ms !important;transition-duration:0.01ms !important} }
+    </style>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+</head>
+<body>
+
+<nav class="top-nav">
+    <div class="nav-brand">
+        <div class="nav-brand-icon">⚔️</div>
+        <span class="nav-brand-text">GUILD <span>WAR</span> OPS</span>
+    </div>
+    <div class="nav-status"><div class="status-dot"></div><span>로컬 저장소 모드</span></div>
+    <button id="btn-admin-auth" class="btn-admin-auth" onclick="toggleAdminLogin()" data-html2canvas-ignore="true">
+        <i class="fa-solid fa-lock"></i><span>관리자 설정</span>
+    </button>
+</nav>
+
+<div class="app-container">
+    <aside class="sidebar" data-html2canvas-ignore="true">
+        <div class="sidebar-section-title">메인 기능</div>
+        <ul class="sidebar-menu">
+            <li class="sidebar-item active" id="side-tab-board">
+                <button><i class="fa-solid fa-clipboard-list"></i>📋 부대 배치표 관리</button>
+            </li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <div id="content-board">
+            <div class="page-title-section fade-up">
+                <div class="page-title">⚔ 거점전 부대 배치표 ⚔</div>
+                <div class="page-subtitle">Node War — Squad Formation Board</div>
+            </div>
+
+            <div class="dashboard-grid fade-up delay-1">
+                <div class="stat-card" style="--stat-color:var(--accent)">
+                    <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+                    <div class="stat-label">전체 배치 인원</div>
+                    <div class="stat-value"><span id="stat-total">0</span> <small>명</small></div>
+                    <div class="stat-bar-wrap"><div class="stat-bar-fill" id="bar-total" style="width:0%"></div></div>
+                </div>
+                <div class="stat-card" style="--stat-color:var(--purple-main)">
+                    <div class="stat-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div class="stat-label">1부대</div>
+                    <div class="stat-value"><span id="stat-squad1">0</span> <small>명</small></div>
+                    <div class="stat-bar-wrap"><div class="stat-bar-fill" id="bar-squad1" style="width:0%"></div></div>
+                </div>
+                <div class="stat-card" style="--stat-color:var(--red-main)">
+                    <div class="stat-icon"><i class="fa-solid fa-fire"></i></div>
+                    <div class="stat-label">2·3·4부대</div>
+                    <div class="stat-value"><span id="stat-squads234">0</span> <small>명</small></div>
+                    <div class="stat-bar-wrap"><div class="stat-bar-fill" id="bar-squads234" style="width:0%"></div></div>
+                </div>
+                <div class="stat-card" style="--stat-color:var(--yellow-main)">
+                    <div class="stat-icon"><i class="fa-solid fa-star"></i></div>
+                    <div class="stat-label">별동대</div>
+                    <div class="stat-value"><span id="stat-special">0</span> <small>명</small></div>
+                    <div class="stat-bar-wrap"><div class="stat-bar-fill" id="bar-special" style="width:0%"></div></div>
+                </div>
+                <div class="stat-card" style="--stat-color:var(--green-main)">
+                    <div class="stat-icon"><i class="fa-solid fa-tower-observation"></i></div>
+                    <div class="stat-label">수비대</div>
+                    <div class="stat-value"><span id="stat-defense">0</span> <small>명</small></div>
+                    <div class="stat-bar-wrap"><div class="stat-bar-fill" id="bar-defense" style="width:0%"></div></div>
+                </div>
+                <div class="stat-card" style="--stat-color:#f59f00">
+                    <div class="stat-icon"><i class="fa-solid fa-calendar-days"></i></div>
+                    <div class="stat-label">현재 모드</div>
+                    <div class="stat-value" id="stat-mode" style="font-size:20px">75인</div>
+                </div>
+            </div>
+
+            <div class="controls-container fade-up delay-2" data-html2canvas-ignore="true">
+                <div class="size-tabs">
+                    <button id="btn-55" onclick="changeSize(55)">55인</button>
+                    <button id="btn-75" class="active" onclick="changeSize(75)">75인</button>
+                    <button id="btn-100" onclick="changeSize(100)">100인</button>
+                </div>
+                <div class="controls-divider"></div>
+                <div class="date-container">
+                    <i class="fa-solid fa-calendar"></i><span>거점전 날짜</span>
+                    <input type="date" id="squad-date" class="date-picker" onchange="switchDate(this.value)">
+                </div>
+                <div class="controls-divider"></div>
+                <div id="admin-action-group" class="action-buttons">
+                    <button class="btn-action btn-screenshot" onclick="takeScreenshot()"><i class="fa-solid fa-camera"></i> 스크린샷</button>
+                    <button class="btn-action btn-memo" onclick="openMemoModal()"><i class="fa-solid fa-note-sticky"></i> 메모장</button>
+                    <button class="btn-action btn-alliance" onclick="openAllianceModal()"><i class="fa-solid fa-handshake"></i> 연맹 관리</button>
+                    <button class="btn-action btn-config" onclick="openConfigModal()"><i class="fa-solid fa-gear"></i> 인원 설정</button>
+                    <button class="btn-action btn-reset" onclick="resetData()"><i class="fa-solid fa-rotate-left"></i> 초기화</button>
+                </div>
+            </div>
+
+            <div id="alliance-status" class="alliance-status-bar fade-up delay-3">
+                <div class="alliance-label"><i class="fa-solid fa-handshake"></i> 참여 연맹 길드</div>
+                <div id="alliance-tags-container" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            </div>
+
+            <div class="grid-wrapper fade-up delay-4" id="capture-area">
+                <div class="grid-container">
+                    <div id="size-display-header" class="cell idx-cell" style="background:linear-gradient(135deg,var(--accent),#6e7cff);color:white;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:14px;letter-spacing:1px;">75인</div>
+                    <div class="cell header-main bg-purple">1부대</div>
+                    <div class="cell header-main bg-red">2부대</div>
+                    <div class="cell header-main bg-red">3부대</div>
+                    <div class="cell header-main bg-red">4부대</div>
+                    <div class="cell header-main bg-yellow">별동대</div>
+                    <div class="cell header-main bg-green">수비</div>
+                    <div class="cell idx-cell">#</div>
+                    <div class="cell header-sub sub-purple">이름 / 보직</div>
+                    <div class="cell header-sub sub-red">이름 / 보직</div>
+                    <div class="cell header-sub sub-red">이름 / 보직</div>
+                    <div class="cell header-sub sub-red">이름 / 보직</div>
+                    <div class="cell header-sub sub-yellow">이름 / 보직</div>
+                    <div class="cell header-sub sub-green">이름 / 보직</div>
+                    <div id="grid-inputs" style="display:contents;"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Modals -->
+<div id="memo-modal" class="modal-overlay" onclick="handleOverlayClick(event)">
+    <div class="resizable-memo-content" onclick="event.stopPropagation()">
+        <div class="modal-header"><i class="fa-solid fa-note-sticky"></i> 거점전 전략 메모장</div>
+        <div class="editor-toolbar">
+            <select id="memo-fontsize-select" onchange="executeCmd('fontSize',this.value);this.selectedIndex=0;">
+                <option value="" selected disabled>글자 크기</option>
+                <option value="3">보통</option><option value="4">크게</option>
+                <option value="5">더 크게</option><option value="6">아주 크게</option>
+            </select>
+            <button onclick="executeCmd('bold')"><b>B</b></button>
+            <button onclick="executeCmd('underline')"><u>U</u></button>
+            <button onclick="executeCmd('foreColor','#ff8080')" style="color:#ff8080">빨강</button>
+            <button onclick="executeCmd('foreColor','#60a5fa')" style="color:#60a5fa">파랑</button>
+            <button onclick="executeCmd('foreColor','#e8eaf6')" style="color:#e8eaf6">흰색</button>
+            <button onclick="insertCustomTable()" style="color:var(--accent)"><i class="fa-solid fa-table"></i> 표 삽입</button>
+        </div>
+        <div id="memo-editor" class="editor-container" contenteditable="false" oninput="saveMemoData()"></div>
+        <p class="memo-notice"><i class="fa-solid fa-circle-info"></i> 로컬 저장소에 자동 저장됩니다. 우측 하단 드래그로 크기 조절 가능.</p>
+        <div class="memo-footer"><button class="btn-secondary" onclick="closeMemoModal()"><i class="fa-solid fa-xmark"></i> 닫기</button></div>
+    </div>
+</div>
+
+<div id="config-modal" class="modal-overlay" onclick="handleOverlayClick(event)">
+    <div class="modal-content" style="width:420px" onclick="event.stopPropagation()">
+        <div class="modal-header"><i class="fa-solid fa-gear"></i> 모드별 부대 최대 인원 설정</div>
+        <div class="modal-scroll-area" style="max-height:400px">
+            <div class="config-section-title">55인 모드</div>
+            <div class="config-row"><label>1부대</label><input type="number" id="cfg-55-squad1" min="0" max="30"></div>
+            <div class="config-row"><label>2부대</label><input type="number" id="cfg-55-squad2" min="0" max="30"></div>
+            <div class="config-row"><label>3부대</label><input type="number" id="cfg-55-squad3" min="0" max="30"></div>
+            <div class="config-row"><label>4부대</label><input type="number" id="cfg-55-squad4" min="0" max="30"></div>
+            <div class="config-row"><label>별동대</label><input type="number" id="cfg-55-special" min="0" max="30"></div>
+            <div class="config-row"><label>수비대</label><input type="number" id="cfg-55-defense" min="0" max="30"></div>
+            <div class="config-section-title">75인 모드</div>
+            <div class="config-row"><label>1부대</label><input type="number" id="cfg-75-squad1" min="0" max="30"></div>
+            <div class="config-row"><label>2부대</label><input type="number" id="cfg-75-squad2" min="0" max="30"></div>
+            <div class="config-row"><label>3부대</label><input type="number" id="cfg-75-squad3" min="0" max="30"></div>
+            <div class="config-row"><label>4부대</label><input type="number" id="cfg-75-squad4" min="0" max="30"></div>
+            <div class="config-row"><label>별동대</label><input type="number" id="cfg-75-special" min="0" max="30"></div>
+            <div class="config-row"><label>수비대</label><input type="number" id="cfg-75-defense" min="0" max="30"></div>
+            <div class="config-section-title">100인 모드</div>
+            <div class="config-row"><label>1부대</label><input type="number" id="cfg-100-squad1" min="0" max="30"></div>
+            <div class="config-row"><label>2부대</label><input type="number" id="cfg-100-squad2" min="0" max="30"></div>
+            <div class="config-row"><label>3부대</label><input type="number" id="cfg-100-squad3" min="0" max="30"></div>
+            <div class="config-row"><label>4부대</label><input type="number" id="cfg-100-squad4" min="0" max="30"></div>
+            <div class="config-row"><label>별동대</label><input type="number" id="cfg-100-special" min="0" max="30"></div>
+            <div class="config-row"><label>수비대</label><input type="number" id="cfg-100-defense" min="0" max="30"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeConfigModal()">취소</button>
+            <button class="btn-primary" onclick="saveConfigData()"><i class="fa-solid fa-floppy-disk"></i> 저장</button>
+        </div>
+    </div>
+</div>
+
+<div id="alliance-modal" class="modal-overlay" onclick="handleOverlayClick(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <div class="modal-header"><i class="fa-solid fa-handshake"></i> 연맹 길드 설정 (최대 5개)</div>
+        <div class="modal-scroll-area" id="alliance-inputs-list"></div>
+        <button class="btn-modal-action btn-add-row" onclick="addAllianceRow()"><i class="fa-solid fa-plus"></i> 길드 추가</button>
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeAllianceModal()">취소</button>
+            <button class="btn-primary" onclick="saveAllianceData()"><i class="fa-solid fa-floppy-disk"></i> 저장</button>
+        </div>
+    </div>
+</div>
+
+<div id="member-modal" class="modal-overlay" onclick="handleOverlayClick(event)">
+    <div class="modal-content" style="width:420px" onclick="event.stopPropagation()">
+        <div class="modal-header"><i class="fa-solid fa-shield-halved" style="color:var(--accent)"></i><span id="member-modal-title">명단 관리</span></div>
+        <div style="margin-bottom:14px;display:flex;justify-content:flex-end;gap:6px">
+            <button class="btn-secondary" onclick="toggleBulkInput()" style="font-size:12px;padding:6px 10px"><i class="fa-solid fa-clipboard-list"></i> 일괄 등록</button>
+            <button class="btn-modal-action btn-del-row" onclick="clearAllMembersInModal()" style="font-size:12px"><i class="fa-solid fa-trash"></i> 전체 삭제</button>
+        </div>
+        <div id="bulk-input-area">
+            <textarea id="bulk-member-text" class="bulk-textarea" placeholder="선주&#13;홍길동&#13;(엔터로 구분)"></textarea>
+            <button class="btn-primary" style="width:100%;margin-top:8px;justify-content:center" onclick="applyBulkMembers()"><i class="fa-solid fa-plus"></i> 명단에 추가</button>
+        </div>
+        <div class="modal-scroll-area" id="member-inputs-list"></div>
+        <button class="btn-modal-action btn-add-row" onclick="addMemberRow()"><i class="fa-solid fa-plus"></i> 길드원 직접 추가</button>
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeMemberModal()">취소</button>
+            <button class="btn-primary" onclick="saveMemberData()"><i class="fa-solid fa-floppy-disk"></i> 저장</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 로컬 스토리지 데이터 관리자
+    // ==========================================
+    const DEFAULT_CONFIG = {
+        "55": {squad1:10, squad2:10, squad3:10, squad4:10, special:5, defense:10},
+        "75": {squad1:15, squad2:15, squad3:15, squad4:15, special:5, defense:10},
+        "100": {squad1:20, squad2:20, squad3:20, squad4:20, special:10, defense:10}
+    };
+    
+    let appData = JSON.parse(localStorage.getItem('bdo_squad_data_v2')) || {
+        config: DEFAULT_CONFIG,
+        squads: {}, // { '2026-07-21': { '75_squad1_name_1': '이름', ... } }
+        memos: {},  // { '2026-07-21': '<p>메모내용</p>' }
+        alliances: [],
+        allianceMembers: {}
+    };
+
+    function saveLocal() {
+        localStorage.setItem('bdo_squad_data_v2', JSON.stringify(appData));
+    }
+
+    const COLS = ['squad1', 'squad2', 'squad3', 'squad4', 'special', 'defense'];
+    let currentSize = 75;
+    let selectedDate = new Date().toISOString().slice(0, 10);
+    let targetGuildForMembers = "";
+    let isAdminLoggedIn = false;
+
+    // ==========================================
+    // 초기 실행
+    // ==========================================
+    document.addEventListener("DOMContentLoaded", () => {
+        document.getElementById('squad-date').value = selectedDate;
+        loadDayData(selectedDate);
+    });
+
+    // ==========================================
+    // 공통 유틸 및 UI 이벤트
+    // ==========================================
+    function handleOverlayClick(e) { e.stopPropagation(); }
+    
+    function toggleAdminLogin() {
+        const ab = document.getElementById('btn-admin-auth');
+        const ag = document.getElementById('admin-action-group');
+        if(!isAdminLoggedIn) {
+            const p = prompt("관리자 비밀번호를 입력하세요 (기본: 1234):");
+            if(p === "1234") { // 로컬 버전은 단순 확인
+                isAdminLoggedIn = true;
+                ab.innerHTML = '<i class="fa-solid fa-lock-open"></i><span>로그아웃</span>';
+                ab.classList.add('logged-in');
+                ag.style.display = "flex";
+                document.querySelectorAll('.grid-container input').forEach(i => i.readOnly = false);
+                document.getElementById('memo-editor').contentEditable = "true";
+                toggleDragAndDropEffect(true);
+                alert("관리자 권한으로 로그인되었습니다.");
+            } else if (p !== null) {
+                alert("비밀번호가 일치하지 않습니다.");
+            }
+        } else {
+            if(confirm("로그아웃 하시겠습니까?")) {
+                isAdminLoggedIn = false;
+                ab.innerHTML = '<i class="fa-solid fa-lock"></i><span>관리자 설정</span>';
+                ab.classList.remove('logged-in');
+                ag.style.display = "none";
+                document.querySelectorAll('.grid-container input').forEach(i => i.readOnly = true);
+                document.getElementById('memo-editor').contentEditable = "false";
+                toggleDragAndDropEffect(false);
+            }
+        }
+    }
+
+    function switchDate(newDate) {
+        selectedDate = newDate;
+        loadDayData(selectedDate);
+    }
+
+    function loadDayData(date) {
+        // 날짜가 바뀌면 해당 날짜 데이터로 렌더링을 새로고침
+        renderGrid(currentSize);
+        document.getElementById('memo-editor').innerHTML = appData.memos[date] || '여기에 거점전 전략 메모를 작성하거나 표를 추가해 보세요.';
+        renderAllianceStatus();
+    }
+
+    // ==========================================
+    // 그리드 렌더링
+    // ==========================================
+    function changeSize(size) {
+        if(!isAdminLoggedIn) { alert("관리자 권한이 필요합니다."); return; }
+        renderGrid(size);
+    }
+
+    function renderGrid(size) {
+        currentSize = size;
+        const container = document.getElementById('grid-inputs');
+        container.innerHTML = '';
+        
+        document.getElementById('size-display-header').innerText = size + '인';
+        document.getElementById('stat-mode').innerText = size + '인';
+        
+        ['55', '75', '100'].forEach(x => {
+            const btn = document.getElementById('btn-' + x);
+            if(btn) btn.classList.remove('active');
+        });
+        const activeBtn = document.getElementById('btn-' + size);
+        if(activeBtn) activeBtn.classList.add('active');
+
+        const conf = appData.config[size] || DEFAULT_CONFIG[size];
+        const maxR = Math.max(
+            conf.squad1 || 0, conf.squad2 || 0, conf.squad3 || 0, 
+            conf.squad4 || 0, conf.special || 0, conf.defense || 0, 1
+        );
+
+        if(!appData.squads[selectedDate]) appData.squads[selectedDate] = {};
+        const dateData = appData.squads[selectedDate];
+
+        for(let r = 1; r <= maxR; r++) {
+            const idxCell = document.createElement('div');
+            idxCell.className = 'cell idx-cell';
+            idxCell.innerText = r;
+            container.appendChild(idxCell);
+
+            COLS.forEach(col => {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                if(r > (conf[col] || 0)) {
+                    cell.classList.add('cell-disabled');
+                } else {
+                    const nameKey = `${size}_${col}_name_${r}`;
+                    const roleKey = `${size}_${col}_role_${r}`;
+                    const sn = dateData[nameKey] || '';
+                    const sr = dateData[roleKey] || '';
+                    const ro = isAdminLoggedIn ? '' : 'readonly';
+
+                    cell.innerHTML = `
+                        <div class="dual-input">
+                            <input type="text" class="name-input" data-key="${nameKey}" value="${sn}" placeholder="이름" ${ro} oninput="saveInput(this)">
+                            <input type="text" class="role-input" data-key="${roleKey}" value="${sr}" placeholder="보직" ${ro} oninput="saveInput(this)">
+                        </div>
+                    `;
+                    setupCellDragAndDropEvents(cell, size, col, r);
+                }
+                container.appendChild(cell);
+            });
+        }
+        checkDuplicates();
+        calculateAllianceCounts();
+        updateDashboard();
+        toggleDragAndDropEffect(isAdminLoggedIn);
+    }
+
+    // ==========================================
+    // 데이터 저장 및 대시보드 업데이트
+    // ==========================================
+    function saveInput(el) {
+        if(!isAdminLoggedIn) return;
+        if(!appData.squads[selectedDate]) appData.squads[selectedDate] = {};
+        appData.squads[selectedDate][el.getAttribute('data-key')] = el.value;
+        saveLocal();
+        checkDuplicates();
+        calculateAllianceCounts();
+        updateDashboard();
+    }
+
+    function updateDashboard() {
+        const conf = appData.config[currentSize];
+        const maxT = conf.squad1 + conf.squad2 + conf.squad3 + conf.squad4 + conf.special + conf.defense;
+        
+        function cc(col) {
+            let c = 0;
+            document.querySelectorAll(`.name-input[data-key^="${currentSize}_${col}_name_"]`).forEach(i => {
+                if(i.value.trim()) c++;
+            });
+            return c;
+        }
+
+        const c1 = cc('squad1'), c2 = cc('squad2'), c3 = cc('squad3'), c4 = cc('squad4');
+        const c234 = c2 + c3 + c4, cS = cc('special'), cD = cc('defense');
+        const tot = c1 + c234 + cS + cD;
+
+        document.getElementById('stat-total').innerText = tot;
+        document.getElementById('stat-squad1').innerText = c1;
+        document.getElementById('stat-squads234').innerText = c234;
+        document.getElementById('stat-special').innerText = cS;
+        document.getElementById('stat-defense').innerText = cD;
+
+        const pct = maxT > 0 ? Math.min(tot / maxT * 100, 100) : 0;
+        const p1 = conf.squad1 > 0 ? Math.min(c1 / conf.squad1 * 100, 100) : 0;
+        const p234m = conf.squad2 + conf.squad3 + conf.squad4;
+        const p234 = p234m > 0 ? Math.min(c234 / p234m * 100, 100) : 0;
+        const pS = conf.special > 0 ? Math.min(cS / conf.special * 100, 100) : 0;
+        const pD = conf.defense > 0 ? Math.min(cD / conf.defense * 100, 100) : 0;
+
+        document.getElementById('bar-total').style.width = pct + '%';
+        document.getElementById('bar-squad1').style.width = p1 + '%';
+        document.getElementById('bar-squads234').style.width = p234 + '%';
+        document.getElementById('bar-special').style.width = pS + '%';
+        document.getElementById('bar-defense').style.width = pD + '%';
+    }
+
+    function checkDuplicates() {
+        const map = {};
+        document.querySelectorAll('.name-input').forEach(i => {
+            const v = i.value.trim();
+            if(v) map[v] = (map[v] || 0) + 1;
+        });
+        document.querySelectorAll('.name-input').forEach(i => {
+            const v = i.value.trim(), cell = i.closest('.cell');
+            if(v && map[v] > 1) cell.classList.add('duplicate-warning');
+            else cell.classList.remove('duplicate-warning');
+        });
+    }
+
+    function resetData() {
+        if(!isAdminLoggedIn) return;
+        if(confirm("보직은 남겨두고 배치 인원 이름만 전부 초기화하겠습니까?")) {
+            if(appData.squads[selectedDate]) {
+                for(let key in appData.squads[selectedDate]) {
+                    if(key.includes('_name_')) {
+                        delete appData.squads[selectedDate][key];
+                    }
+                }
+                saveLocal();
+                renderGrid(currentSize);
+                alert("이름 데이터가 초기화되었습니다.");
+            }
+        }
+    }
+
+    // ==========================================
+    // 스크린샷 
+    // ==========================================
+    function takeScreenshot() {
+        const area = document.getElementById('capture-area');
+        const ow = area.style.width, om = area.style.maxWidth;
+        area.style.width = "1300px"; area.style.maxWidth = "1300px";
+        const saved = [];
+        area.querySelectorAll('input[type="text"]').forEach(input => {
+            const val = input.value, span = document.createElement('span');
+            if(val.trim()){
+                span.innerText = val; 
+                span.style.color = window.getComputedStyle(input).color;
+                span.style.fontWeight = window.getComputedStyle(input).fontWeight;
+            }
+            span.style.display = 'inline-block'; span.style.textAlign = 'center'; span.style.width = '100%'; span.style.fontSize = window.getComputedStyle(input).fontSize;
+            input.style.display = 'none'; input.parentNode.insertBefore(span, input);
+            saved.push({input, span});
+        });
+        html2canvas(area, {useCORS: true, scale: 2, backgroundColor: "#111420", scrollY: -window.scrollY}).then(canvas => {
+            const a = document.createElement('a'); a.href = canvas.toDataURL("image/png"); a.download = '거점배치표_'+selectedDate+'.png';
+            document.body.appendChild(a); a.click(); a.remove();
+            saved.forEach(item => { item.input.style.display = ''; item.span.remove(); });
+            area.style.width = ow; area.style.maxWidth = om;
+        }).catch(err => {
+            alert("스크린샷 에러: " + err);
+            saved.forEach(item => { item.input.style.display = ''; item.span.remove(); });
+            area.style.width = ow; area.style.maxWidth = om;
+        });
+    }
+
+    // ==========================================
+    // 드래그 앤 드롭
+    // ==========================================
+    function setupCellDragAndDropEvents(cell, s, col, r) {
+        const wrapper = cell.querySelector('.dual-input');
+        if(!wrapper) return;
+
+        cell.addEventListener('dragover', (e) => {
+            if(!isAdminLoggedIn) return; e.preventDefault();
+            if(!cell.classList.contains('cell-disabled')) cell.classList.add('drag-over');
+        });
+        cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
+        cell.addEventListener('drop', (e) => {
+            if(!isAdminLoggedIn) return; e.preventDefault();
+            cell.classList.remove('drag-over');
+            if(cell.classList.contains('cell-disabled')) return;
+
+            const sourcePrefix = e.dataTransfer.getData('text/plain');
+            const targetPrefix = `${s}_${col}_${r}`;
+            if(!sourcePrefix || sourcePrefix === targetPrefix) return;
+
+            const srcNameInput = document.querySelector(`.name-input[data-key="${sourcePrefix}_name_${sourcePrefix.split('_')[2]}"]`);
+            const srcRoleInput = document.querySelector(`.role-input[data-key="${sourcePrefix}_role_${sourcePrefix.split('_')[2]}"]`);
+            const targetNameInput = cell.querySelector('.name-input');
+            const targetRoleInput = cell.querySelector('.role-input');
+
+            if(!srcNameInput || !targetNameInput) return;
+
+            const tempName = targetNameInput.value; const tempRole = targetRoleInput.value;
+            targetNameInput.value = srcNameInput.value; targetRoleInput.value = srcRoleInput.value;
+            srcNameInput.value = tempName; srcRoleInput.value = tempRole;
+
+            saveInput(targetNameInput); saveInput(targetRoleInput);
+            saveInput(srcNameInput); saveInput(srcRoleInput);
+        });
+        wrapper.addEventListener('dragstart', (e) => {
+            if(!isAdminLoggedIn) { e.preventDefault(); return; }
+            e.dataTransfer.setData('text/plain', `${s}_${col}_${r}`);
+            e.dataTransfer.effectAllowed = 'move';
+        });
+    }
+
+    function toggleDragAndDropEffect(enabled) {
+        document.querySelectorAll('.grid-container .dual-input').forEach(el => {
+            if(enabled) el.setAttribute('draggable', 'true');
+            else el.removeAttribute('draggable');
+        });
+    }
+
+    // ==========================================
+    // 메모 관리
+    // ==========================================
+    function openMemoModal() { document.getElementById('memo-modal').style.display = 'flex'; }
+    function closeMemoModal() { document.getElementById('memo-modal').style.display = 'none'; }
+    function executeCmd(c, v=null) { if(!isAdminLoggedIn) return; document.execCommand(c, false, v); saveMemoData(); }
+    function insertCustomTable() {
+        if(!isAdminLoggedIn) return;
+        const r = parseInt(prompt("가로(행) 개수:", "3")), c = parseInt(prompt("세로(열) 개수:", "3"));
+        if(isNaN(r) || isNaN(c) || r<=0 || c<=0) return;
+        let t = "<table>"; for(let i=0; i<r; i++) { t+="<tr>"; for(let j=0; j<c; j++) t+="<td>&nbsp;</td>"; t+="</tr>"; } t+="</table><p>&nbsp;</p>";
+        document.getElementById('memo-editor').focus(); document.execCommand('insertHTML', false, t); saveMemoData();
+    }
+    function saveMemoData() {
+        if(!isAdminLoggedIn) return;
+        appData.memos[selectedDate] = document.getElementById('memo-editor').innerHTML;
+        saveLocal();
+    }
+
+    // ==========================================
+    // 인원 설정 관리
+    // ==========================================
+    function openConfigModal() {
+        document.getElementById('config-modal').style.display = 'flex';
+        ['55','75','100'].forEach(m => COLS.forEach(c => {
+            const el = document.getElementById(`cfg-${m}-${c}`);
+            if(el) el.value = appData.config[m][c] || 0;
+        }));
+    }
+    function closeConfigModal() { document.getElementById('config-modal').style.display = 'none'; }
+    function saveConfigData() {
+        if(!isAdminLoggedIn) return;
+        let ok = true;
+        ['55','75','100'].forEach(m => COLS.forEach(c => {
+            const v = parseInt(document.getElementById(`cfg-${m}-${c}`).value);
+            if(isNaN(v) || v < 0 || v > 30) ok = false;
+            appData.config[m][c] = v || 0;
+        }));
+        if(!ok) { alert("인원수는 0~30 사이 숫자로 입력해주세요."); return; }
+        saveLocal();
+        alert("인원 설정이 저장되었습니다.");
+        closeConfigModal();
+        renderGrid(currentSize);
+    }
+
+    // ==========================================
+    // 연맹 관리
+    // ==========================================
+    function openAllianceModal() {
+        const lc = document.getElementById('alliance-inputs-list'); lc.innerHTML = '';
+        if(appData.alliances.length === 0) appData.alliances = [''];
+        appData.alliances.forEach(g => createAllianceInputRow(g));
+        document.getElementById('alliance-modal').style.display = 'flex';
+    }
+    function closeAllianceModal() { document.getElementById('alliance-modal').style.display = 'none'; }
+    function createAllianceInputRow(v='') {
+        const lc = document.getElementById('alliance-inputs-list');
+        if(lc.children.length >= 5) { alert('연맹 길드는 최대 5개까지 등록 가능합니다.'); return; }
+        const row = document.createElement('div'); row.className = 'list-item-row';
+        row.innerHTML = `<input type="text" class="alliance-guild-input" value="${v}" placeholder="길드명"><button class="btn-modal-action btn-del-row" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>`;
+        lc.appendChild(row);
+    }
+    function addAllianceRow() { createAllianceInputRow(''); }
+    function saveAllianceData() {
+        if(!isAdminLoggedIn) return;
+        const nl = [];
+        document.querySelectorAll('.alliance-guild-input').forEach(i => { if(i.value.trim()) nl.push(i.value.trim()); });
+        appData.alliances = nl;
+        saveLocal();
+        closeAllianceModal();
+        renderAllianceStatus();
+    }
+    function renderAllianceStatus() {
+        const sb = document.getElementById('alliance-status'), tc = document.getElementById('alliance-tags-container');
+        tc.innerHTML = '';
+        if(appData.alliances.length > 0) {
+            appData.alliances.forEach(g => {
+                const btn = document.createElement('button'); btn.className = 'alliance-tag';
+                btn.innerHTML = `<i class="fa-solid fa-shield-halved" style="font-size:10px"></i>${g} <span class="alliance-count-badge" id="count-${g}">0명</span>`;
+                btn.onclick = () => { if(isAdminLoggedIn) openMemberModal(g); else alert("⚠️ 연맹 명단 관리는 관리자 활성화 후 사용 가능합니다."); };
+                tc.appendChild(btn);
+            });
+            sb.style.display = 'flex';
+            calculateAllianceCounts();
+        } else sb.style.display = 'none';
+    }
+
+    // ==========================================
+    // 연맹원 관리
+    // ==========================================
+    function calculateAllianceCounts() {
+        if(appData.alliances.length === 0) return;
+        const tn = [];
+        document.querySelectorAll('.name-input').forEach(i => { if(i.value.trim()) tn.push(i.value.trim()); });
+        appData.alliances.forEach(g => {
+            const mem = appData.allianceMembers[g] || [];
+            let mc = 0; mem.forEach(m => { if(tn.includes(m.trim())) mc++; });
+            const b = document.getElementById(`count-${g}`); if(b) b.innerText = mc + '명';
+        });
+    }
+    function openMemberModal(g) {
+        targetGuildForMembers = g;
+        document.getElementById('member-modal-title').innerText = '[' + g + '] 명단 관리';
+        document.getElementById('bulk-input-area').style.display = 'none';
+        const lc = document.getElementById('member-inputs-list'); lc.innerHTML = '';
+        (appData.allianceMembers[g] || []).forEach(m => createMemberInputRow(m));
+        document.getElementById('member-modal').style.display = 'flex';
+    }
+    function closeMemberModal() { document.getElementById('member-modal').style.display = 'none'; }
+    function createMemberInputRow(v='') {
+        const lc = document.getElementById('member-inputs-list');
+        const row = document.createElement('div'); row.className = 'list-item-row';
+        row.innerHTML = `<input type="text" class="guild-member-input" value="${v}"><button class="btn-modal-action btn-del-row" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>`;
+        lc.appendChild(row);
+    }
+    function addMemberRow() { createMemberInputRow(''); }
+    function toggleBulkInput() {
+        const a = document.getElementById('bulk-input-area');
+        a.style.display = a.style.display === 'none' ? 'block' : 'none';
+    }
+    function applyBulkMembers() {
+        const txt = document.getElementById('bulk-member-text').value;
+        txt.split('\n').map(n => n.trim()).filter(n => n !== '').forEach(n => createMemberInputRow(n));
+        document.getElementById('bulk-member-text').value = '';
+        document.getElementById('bulk-input-area').style.display = 'none';
+    }
+    function clearAllMembersInModal() { if(confirm("명단을 전부 지우시겠습니까?")) document.getElementById('member-inputs-list').innerHTML = ''; }
+    function saveMemberData() {
+        if(!isAdminLoggedIn) return;
+        const arr = [];
+        document.querySelectorAll('.guild-member-input').forEach(i => { if(i.value.trim()) arr.push(i.value.trim()); });
+        appData.allianceMembers[targetGuildForMembers] = arr;
+        saveLocal();
+        closeMemberModal();
+        calculateAllianceCounts();
+    }
+</script>
+</body>
+</html>
